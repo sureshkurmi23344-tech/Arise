@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sliding Puzzle Game</title>
+<style>
+  body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    background-color: #f4f4f9; 
+    padding-top: 50px; 
+  }
+  h2 {
+    color: #333;
+  }
+  #board { 
+    display: grid; 
+    grid-template-columns: repeat(3, 100px); 
+    grid-gap: 5px; 
+    background-color: #333; 
+    padding: 5px; 
+    border-radius: 8px; 
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  }
+  .tile { 
+    width: 100px; 
+    height: 100px; 
+    background-color: #4CAF50; 
+    color: white; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    font-size: 32px; 
+    font-weight: bold; 
+    cursor: pointer; 
+    user-select: none; 
+    border-radius: 4px; 
+    transition: background-color 0.2s;
+  }
+  .tile:hover {
+    background-color: #45a049;
+  }
+  .empty { 
+    background-color: transparent; 
+    cursor: default; 
+  }
+  .empty:hover {
+    background-color: transparent;
+  }
+  button { 
+    margin-top: 20px; 
+    padding: 10px 20px; 
+    font-size: 16px; 
+    cursor: pointer; 
+    border: none; 
+    background-color: #008CBA; 
+    color: white; 
+    border-radius: 5px; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: background-color 0.2s;
+  }
+  button:hover {
+    background-color: #007B9A;
+  }
+  #message { 
+    margin-top: 20px; 
+    font-size: 24px; 
+    font-weight: bold; 
+    color: #e74c3c; 
+    height: 30px;
+  }
+</style>
+</head>
+<body>
+
+<h2>8-Puzzle Game</h2>
+<div id="board"></div>
+<button onclick="shuffleBoard()">Shuffle / Restart</button>
+<div id="message"></div>
+
+<script>
+  const size = 3;
+  let board = [];
+  let emptyRow, emptyCol;
+  let isShuffling = false;
+
+  // Initialize the board in a winning state
+  function init() {
+    let count = 1;
+    for (let r = 0; r < size; r++) {
+      let row = [];
+      for (let c = 0; c < size; c++) {
+        if (r === size - 1 && c === size - 1) {
+          row.push(0); // 0 represents the empty space
+          emptyRow = r;
+          emptyCol = c;
+        } else {
+          row.push(count++);
+        }
+      }
+      board.push(row);
+    }
+  }
+
+  // Render the board to the screen
+  function drawBoard() {
+    const boardElement = document.getElementById('board');
+    boardElement.innerHTML = '';
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const tile = document.createElement('div');
+        const value = board[r][c];
+        tile.className = value === 0 ? 'tile empty' : 'tile';
+        tile.textContent = value === 0 ? '' : value;
+        tile.onclick = () => moveTile(r, c);
+        boardElement.appendChild(tile);
+      }
+    }
+    
+    // Only check for a win if the player is actively playing (not during shuffle)
+    if (!isShuffling) {
+      checkWin();
+    }
+  }
+
+  // Handle tile movement
+  function moveTile(r, c) {
+    // Check if the clicked tile is adjacent to the empty space (Manhattan distance of 1)
+    if (Math.abs(emptyRow - r) + Math.abs(emptyCol - c) === 1) {
+      // Swap the clicked tile with the empty space
+      board[emptyRow][emptyCol] = board[r][c];
+      board[r][c] = 0;
+      emptyRow = r;
+      emptyCol = c;
+      drawBoard();
+    }
+  }
+
+  // Shuffle the board by making valid random moves
+  function shuffleBoard() {
+    isShuffling = true;
+    document.getElementById('message').textContent = '';
+    
+    // Make 150 random valid moves to ensure the puzzle is randomized but still solvable
+    for (let i = 0; i < 150; i++) {
+      const neighbors = [];
+      if (emptyRow > 0) neighbors.push({r: emptyRow - 1, c: emptyCol}); // Up
+      if (emptyRow < size - 1) neighbors.push({r: emptyRow + 1, c: emptyCol}); // Down
+      if (emptyCol > 0) neighbors.push({r: emptyRow, c: emptyCol - 1}); // Left
+      if (emptyCol < size - 1) neighbors.push({r: emptyRow, c: emptyCol + 1}); // Right
+      
+      const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
+      
+      board[emptyRow][emptyCol] = board[randomNeighbor.r][randomNeighbor.c];
+      board[randomNeighbor.r][randomNeighbor.c] = 0;
+      emptyRow = randomNeighbor.r;
+      emptyCol = randomNeighbor.c;
+    }
+    
+    isShuffling = false;
+    drawBoard();
+  }
+
+  // Check if the tiles are in the correct order
+  function checkWin() {
+    let count = 1;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (r === size - 1 && c === size - 1) {
+          if (board[r][c] !== 0) return;
+        } else {
+          if (board[r][c] !== count++) return;
+        }
+      }
+    }
+    document.getElementById('message').textContent = '🎉 You Win! 🎉';
+  }
+
+  // Start the game
+  init();
+  shuffleBoard();
+</script>
+</body>
+</html>
